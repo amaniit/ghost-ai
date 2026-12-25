@@ -42,7 +42,7 @@ export function EditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "rounded-3xl border border-surface-border bg-elevated p-6 text-copy-primary ring-0 backdrop-blur-md sm:max-w-md",
+          "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-surface-border bg-elevated p-6 text-copy-primary ring-0 backdrop-blur-md sm:max-w-md",
           className,
         )}
       >
