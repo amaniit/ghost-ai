@@ -81,7 +81,7 @@ export function ProjectSidebar({
       </Tabs>
 
       <div className="shrink-0 border-t border-surface-border p-4">
-        <Button className="w-full" onClick={onNewProject}>
+        <Button className="w-full" onClick={onNewProject} disabled={!onNewProject}>
           <Plus className="h-4 w-4" />
           New Project
         </Button>
