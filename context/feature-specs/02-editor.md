@@ -20,7 +20,7 @@ Requirements:
 - Sidebar should float above the editor canvas.
 - Opening it should not push page content.
 - Slides in from the left.
-- Accepts an `isOpen` prop.
+- Accepts an `isOpen` and `onClose` props.
 - Header with `Projects` title + close button.
 - shadcn tabs: 
   - My Project
