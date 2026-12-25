@@ -4,15 +4,16 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Not defined.
+- Phase 1: Foundation
 
 ## Current Goal
 
-- Feature 01 (`01-design-system.md`) is complete. Waiting on the next feature spec.
+- Feature 02 (`02-editor.md`) is complete. Waiting on the next feature spec.
 
 ## Completed
 
 - 01-design-system: shadcn/ui configured (base-nova, Tailwind v4); Button, Card, Dialog, Input, Tabs, Textarea, ScrollArea added; lucide-react installed; `cn()` in `lib/utils.ts`; dark-only tokens in `globals.css`. Verified: tsc, eslint, `next build` pass.
+- 02-editor: `EditorNavbar` (fixed h-14, left/center/right, PanelLeftOpen/Close toggle), `ProjectSidebar` (floating overlay, slides from left, `isOpen` prop, My Project/Shared tabs with empty states, full-width New Project button), `EditorDialog` pattern (title, description, footer; no real dialogs yet). Verified: tsc, eslint pass.
 
 ## In Progress
 
@@ -20,11 +21,11 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Next Up
 
-- Not defined yet.
+- Add the next planned feature unit here.
 
 ## Open Questions
 
-- None recorded.
+- Add unresolved product or implementation questions here.
 
 ## Architecture Decisions
 
