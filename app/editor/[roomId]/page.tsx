@@ -19,7 +19,7 @@ async function WorkspaceContent({ params }: WorkspacePageProps) {
   const project = await getProjectForUser(identity, roomId);
   if (!project) return <AccessDenied />;
 
-  const { owned, shared } = await getUserProjects(identity.userId);
+  const { owned, shared } = await getUserProjects(identity);
 
   return (
     <WorkspaceShell

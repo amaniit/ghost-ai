@@ -5,21 +5,20 @@ import type { Project } from "@/types/project";
 
 export interface CurrentIdentity {
   userId: string;
-  /** Primary email, lowercased; `null` if the user has none. */
-  email: string | null;
+  verifiedEmails: string[];
 }
 
-/** Returns the signed-in Clerk user's id and primary email, or `null` if signed out. */
+/** Returns the signed-in Clerk user's ID and verified addresses, or `null` if signed out. */
 export async function getCurrentIdentity(): Promise<CurrentIdentity | null> {
   const { userId } = await auth();
   if (!userId) return null;
 
   const user = await currentUser();
-  const primary =
-    user?.emailAddresses.find((e) => e.id === user.primaryEmailAddressId) ??
-    user?.emailAddresses[0];
+  const verifiedEmails = (user?.emailAddresses ?? [])
+    .filter((address) => address.verification?.status === "verified")
+    .map((address) => address.emailAddress.toLowerCase());
 
-  return { userId, email: primary?.emailAddress.toLowerCase() ?? null };
+  return { userId, verifiedEmails };
 }
 
 /**
@@ -39,10 +38,10 @@ export async function getProjectForUser(
   if (project.ownerId === identity.userId) {
     return { id: project.id, name: project.name, isOwner: true };
   }
-  if (!identity.email) return null;
+  if (!identity.verifiedEmails.length) return null;
 
   const collaborator = await prisma.projectCollaborator.findFirst({
-    where: { projectId, email: identity.email },
+    where: { projectId, email: { in: identity.verifiedEmails } },
     select: { id: true },
   });
   return collaborator

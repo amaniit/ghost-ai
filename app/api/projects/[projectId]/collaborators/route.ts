@@ -32,7 +32,7 @@ async function handle(request: Request, { params }: Context) {
       return error("Enter a valid email address.", 400);
     }
     const invite = request.method === "POST";
-    if (invite && email === identity.email) {
+    if (invite && identity.verifiedEmails.includes(email)) {
       return error("You already own this project.", 400);
     }
     await prisma.project.update({

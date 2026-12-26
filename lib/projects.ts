@@ -1,6 +1,5 @@
-import { currentUser } from "@clerk/nextjs/server";
-
 import { prisma } from "@/lib/prisma";
+import type { CurrentIdentity } from "@/lib/project-access";
 import type { Project } from "@/types/project";
 
 export interface UserProjects {
@@ -9,24 +8,22 @@ export interface UserProjects {
 }
 
 /** Lists projects the user owns and projects shared with them by email. */
-export async function getUserProjects(userId: string): Promise<UserProjects> {
-  const user = await currentUser();
-  const emails = (user?.emailAddresses ?? []).map((e) =>
-    e.emailAddress.toLowerCase(),
-  );
-
+export async function getUserProjects({
+  userId,
+  verifiedEmails,
+}: CurrentIdentity): Promise<UserProjects> {
   const [owned, shared] = await Promise.all([
     prisma.project.findMany({
       where: { ownerId: userId },
       orderBy: { createdAt: "desc" },
       select: { id: true, name: true },
     }),
-    emails.length === 0
+    verifiedEmails.length === 0
       ? Promise.resolve([])
       : prisma.project.findMany({
           where: {
             ownerId: { not: userId },
-            collaborators: { some: { email: { in: emails } } },
+            collaborators: { some: { email: { in: verifiedEmails } } },
           },
           orderBy: { createdAt: "desc" },
           select: { id: true, name: true },

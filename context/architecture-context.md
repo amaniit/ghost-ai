@@ -32,7 +32,7 @@
 ## Auth and Collaboration Model
 
 - Every project has a single owner (Clerk user ID).
-- Projects can include additional collaborators.
+- Project lists, workspace access and collaborator APIs match collaborator records only against verified Clerk email addresses, including secondary addresses. Normalize addresses to lowercase. Ownership depends only on the Clerk user ID.
 - Only authenticated users can access protected routes.
 - Only the owner or a collaborator can mutate project resources.
 - Liveblocks room tokens are issued only after verifying project membership.

@@ -8,7 +8,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Goal
 
-- Feature 09 implemented. Live verification and default build verification remain.
+- Feature 09 implemented. Live verification remains.
 
 ## Completed
 
@@ -22,6 +22,8 @@ Update this file whenever the current phase, active feature, or implementation s
 - Phase 9 — 09-share-dialog: Workspace Share opens the collaborator list. Owners can grant access by email, remove collaborators and copy the link with temporary Copied! feedback. Collaborators see only the list. GET, POST and DELETE at `/api/projects/[projectId]/collaborators` enforce membership and owner-only changes. Clerk profiles enrich existing email records with names and avatars when available. No email delivery or schema changes. TypeScript, mocked API role and profile checks, and `npm run build -- --webpack` passed. ESLint passed with one unrelated template warning.
 
 - Phase 9 visual update — Scoped the base color to backgrounds so `text-base` sets font size again. Increased Share input and secondary text contrast. Added a token-based workspace grid with cyan and indigo gradients and responsive panel spacing. Verified compiled CSS, targeted ESLint and default `npm run build` including TypeScript.
+
+- Phase 9 access fix — Project lists, workspace access and collaborator APIs now share one identity with verified Clerk addresses only. Verified secondary addresses qualify. Ownership remains ID-based. Profile matching also excludes unverified addresses. Production build, targeted ESLint and mocked identity, listing, workspace, API and profile checks passed. Live Clerk sessions remain untested.
 
 ## In Progress
 

@@ -24,6 +24,7 @@ export async function listCollaborators(
       });
       for (const user of data) {
         for (const address of user.emailAddresses) {
+          if (address.verification?.status !== "verified") continue;
           const email = address.emailAddress.toLowerCase();
           if (emails.includes(email)) {
             profiles.set(email, {
