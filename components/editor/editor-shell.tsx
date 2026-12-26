@@ -5,12 +5,19 @@ import { useState, type ReactNode } from "react";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogsProvider } from "@/components/editor/project-dialogs-provider";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
+import type { Project } from "@/types/project";
 
 interface EditorShellProps {
+  ownedProjects: Project[];
+  sharedProjects: Project[];
   children: ReactNode;
 }
 
-export function EditorShell({ children }: EditorShellProps) {
+export function EditorShell({
+  ownedProjects,
+  sharedProjects,
+  children,
+}: EditorShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
@@ -30,6 +37,8 @@ export function EditorShell({ children }: EditorShellProps) {
           ) : null}
           <ProjectSidebar
             isOpen={isSidebarOpen}
+            ownedProjects={ownedProjects}
+            sharedProjects={sharedProjects}
             onClose={() => setIsSidebarOpen(false)}
           />
           <main className="h-full">{children}</main>

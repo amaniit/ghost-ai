@@ -8,6 +8,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useProjectDialogsContext } from "@/components/editor/project-dialogs-provider";
@@ -18,6 +19,8 @@ import type { Project } from "@/types/project";
 
 interface ProjectSidebarProps {
   isOpen: boolean;
+  ownedProjects: Project[];
+  sharedProjects: Project[];
   onClose?: () => void;
 }
 
@@ -46,7 +49,12 @@ interface ProjectItemProps {
 function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
   return (
     <li className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-copy-secondary hover:bg-subtle">
-      <span className="min-w-0 truncate">{project.name}</span>
+      <Link
+        href={`/editor/${project.id}`}
+        className="min-w-0 flex-1 truncate hover:text-copy-primary"
+      >
+        {project.name}
+      </Link>
       {project.isOwner ? (
         <div className="flex shrink-0 items-center gap-1 opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           <Button
@@ -73,11 +81,13 @@ function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
   );
 }
 
-export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
-  const { projects, openCreate, openRename, openDelete } =
-    useProjectDialogsContext();
-  const myProjects = projects.filter((p) => p.isOwner);
-  const sharedProjects = projects.filter((p) => !p.isOwner);
+export function ProjectSidebar({
+  isOpen,
+  ownedProjects: myProjects,
+  sharedProjects,
+  onClose,
+}: ProjectSidebarProps) {
+  const { openCreate, openRename, openDelete } = useProjectDialogsContext();
 
   return (
     <aside
