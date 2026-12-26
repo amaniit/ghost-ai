@@ -16,6 +16,7 @@ export function ProjectDialogs() {
     name,
     setName,
     slug,
+    nameError,
     canSubmit,
     isLoading,
     onOpenChange,
@@ -50,9 +51,15 @@ export function ProjectDialogs() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Project name"
               aria-label="Project name"
+              aria-invalid={nameError ? true : undefined}
               className={INPUT_CLASS}
               disabled={isLoading}
             />
+            {nameError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {nameError}
+              </p>
+            ) : null}
             <p className="text-xs text-copy-muted">
               Slug:{" "}
               <span className="font-mono text-copy-secondary">
@@ -86,9 +93,15 @@ export function ProjectDialogs() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Project name"
             aria-label="Project name"
+            aria-invalid={nameError ? true : undefined}
             className={INPUT_CLASS}
             disabled={isLoading}
           />
+          {nameError ? (
+            <p role="alert" className="-mt-2 text-xs text-destructive">
+              {nameError}
+            </p>
+          ) : null}
           <div className="flex justify-end gap-2">
             {cancelButton}
             <Button type="submit" disabled={!canSubmit || isLoading}>
