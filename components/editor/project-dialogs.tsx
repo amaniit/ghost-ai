@@ -17,6 +17,7 @@ export function ProjectDialogs() {
     setName,
     slug,
     nameError,
+    submitError,
     canSubmit,
     isLoading,
     onOpenChange,
@@ -61,12 +62,17 @@ export function ProjectDialogs() {
               </p>
             ) : null}
             <p className="text-xs text-copy-muted">
-              Slug:{" "}
+              Room ID:{" "}
               <span className="font-mono text-copy-secondary">
                 {slug || "your-project-name"}
               </span>
             </p>
           </div>
+          {submitError ? (
+            <p role="alert" className="text-xs text-destructive">
+              {submitError}
+            </p>
+          ) : null}
           <div className="flex justify-end gap-2">
             {cancelButton}
             <Button type="submit" disabled={!canSubmit || isLoading}>
@@ -102,6 +108,11 @@ export function ProjectDialogs() {
               {nameError}
             </p>
           ) : null}
+          {submitError ? (
+            <p role="alert" className="-mt-2 text-xs text-destructive">
+              {submitError}
+            </p>
+          ) : null}
           <div className="flex justify-end gap-2">
             {cancelButton}
             <Button type="submit" disabled={!canSubmit || isLoading}>
@@ -122,6 +133,11 @@ export function ProjectDialogs() {
         }
         footer={
           <>
+            {submitError ? (
+              <p role="alert" className="mr-auto text-xs text-destructive">
+                {submitError}
+              </p>
+            ) : null}
             {cancelButton}
             <Button
               type="button"

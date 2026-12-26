@@ -8,6 +8,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useProjectDialogsContext } from "@/components/editor/project-dialogs-provider";
@@ -18,6 +19,9 @@ import type { Project } from "@/types/project";
 
 interface ProjectSidebarProps {
   isOpen: boolean;
+  ownedProjects: Project[];
+  sharedProjects: Project[];
+  currentRoomId?: string;
   onClose?: () => void;
 }
 
@@ -39,14 +43,41 @@ function EmptyState({ icon, title, description }: EmptyStateProps) {
 
 interface ProjectItemProps {
   project: Project;
+  isCurrent?: boolean;
   onRename: (project: Project) => void;
   onDelete: (project: Project) => void;
 }
 
-function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
+function ProjectItem({
+  project,
+  isCurrent,
+  onRename,
+  onDelete,
+}: ProjectItemProps) {
   return (
-    <li className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-copy-secondary hover:bg-subtle">
-      <span className="min-w-0 truncate">{project.name}</span>
+    <li
+      className={cn(
+        "group flex items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-sm text-copy-secondary hover:bg-subtle",
+        isCurrent &&
+          "border-brand/30 bg-accent-dim text-copy-primary hover:bg-accent-dim",
+      )}
+    >
+      {isCurrent ? (
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+        />
+      ) : null}
+      <Link
+        href={`/editor/${project.id}`}
+        aria-current={isCurrent ? "page" : undefined}
+        className={cn(
+          "min-w-0 flex-1 truncate hover:text-copy-primary",
+          isCurrent && "font-medium text-copy-primary",
+        )}
+      >
+        {project.name}
+      </Link>
       {project.isOwner ? (
         <div className="flex shrink-0 items-center gap-1 opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           <Button
@@ -73,11 +104,14 @@ function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
   );
 }
 
-export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
-  const { projects, openCreate, openRename, openDelete } =
-    useProjectDialogsContext();
-  const myProjects = projects.filter((p) => p.isOwner);
-  const sharedProjects = projects.filter((p) => !p.isOwner);
+export function ProjectSidebar({
+  isOpen,
+  ownedProjects: myProjects,
+  sharedProjects,
+  currentRoomId,
+  onClose,
+}: ProjectSidebarProps) {
+  const { openCreate, openRename, openDelete } = useProjectDialogsContext();
 
   return (
     <aside
@@ -85,8 +119,8 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
       aria-hidden={!isOpen}
       inert={!isOpen}
       className={cn(
-        "absolute top-0 bottom-0 left-0 z-20 flex w-72 flex-col border-r border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
-        isOpen ? "translate-x-0" : "-translate-x-full",
+        "absolute top-3 bottom-3 left-3 z-20 flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
+        isOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]",
       )}
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-surface-border px-4">
@@ -116,6 +150,7 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
                 <ProjectItem
                   key={project.id}
                   project={project}
+                  isCurrent={project.id === currentRoomId}
                   onRename={openRename}
                   onDelete={openDelete}
                 />
@@ -136,6 +171,7 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
                 <ProjectItem
                   key={project.id}
                   project={project}
+                  isCurrent={project.id === currentRoomId}
                   onRename={openRename}
                   onDelete={openDelete}
                 />

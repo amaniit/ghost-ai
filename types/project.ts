@@ -4,3 +4,9 @@ export interface Project {
   /** True when the current user owns the project; false for shared/collaborator projects. */
   isOwner: boolean;
 }
+
+export interface Collaborator {
+  email: string;
+  name?: string;
+  imageUrl?: string;
+}
