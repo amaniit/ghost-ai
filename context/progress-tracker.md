@@ -25,6 +25,8 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Phase 9 access fix — Project lists, workspace access and collaborator APIs now share one identity with verified Clerk addresses only. Verified secondary addresses qualify. Ownership remains ID-based. Profile matching also excludes unverified addresses. Production build, targeted ESLint and mocked identity, listing, workspace, API and profile checks passed. Live Clerk sessions remain untested.
 
+- Liveblocks reference guides — Corrected six review findings across four local skill guides. All six targeted checks passed and ten affected snippets parsed successfully. No application behavior changed.
+
 ## In Progress
 
 - None.
