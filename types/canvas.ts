@@ -95,3 +95,9 @@ export type CanvasTextNode = Node<CanvasTextData, typeof CANVAS_TEXT_NODE_TYPE>;
 /** Every node type that can exist on the canvas. */
 export type CanvasFlowNode = CanvasNode | CanvasTextNode;
 export type CanvasEdge = Edge<{ label?: string }, typeof CANVAS_EDGE_TYPE>;
+
+/** Persisted canvas snapshot: the nodes and edges stored in Vercel Blob. */
+export interface CanvasState {
+  nodes: CanvasFlowNode[];
+  edges: CanvasEdge[];
+}

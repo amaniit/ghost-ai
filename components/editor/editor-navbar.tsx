@@ -4,7 +4,9 @@ import { UserButton } from "@clerk/nextjs";
 import { LayoutTemplate, PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { SaveStatus } from "@/hooks/useCanvasAutosave";
 
+import { SaveButton } from "@/components/editor/save-button";
 import { ShareDialog } from "@/components/editor/share-dialog";
 import type { Project } from "@/types/project";
 
@@ -16,6 +18,8 @@ interface EditorNavbarProps {
   onOpenTemplates?: () => void;
   isAiSidebarOpen?: boolean;
   onToggleAiSidebar?: () => void;
+  saveStatus?: SaveStatus;
+  onSave?: () => void;
 }
 
 export function EditorNavbar({
@@ -25,6 +29,8 @@ export function EditorNavbar({
   onOpenTemplates,
   isAiSidebarOpen = false,
   onToggleAiSidebar,
+  saveStatus = "idle",
+  onSave,
 }: EditorNavbarProps) {
   const ToggleIcon = isSidebarOpen ? PanelLeftClose : PanelLeftOpen;
 
@@ -63,6 +69,7 @@ export function EditorNavbar({
               <LayoutTemplate aria-hidden />
               <span className="hidden sm:inline">Templates</span>
             </Button>
+            <SaveButton status={saveStatus} onSave={() => onSave?.()} />
             <ShareDialog key={project.id} project={project} />
             <Button
               size="sm"

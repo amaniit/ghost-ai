@@ -4,7 +4,7 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 19: 19-presence-avatar-cursor
+- Phase 21: 21-canvas-autosave
 
 ## Current Goal
 
@@ -80,12 +80,17 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Canvas group movement — Left-drag selects intersecting nodes. Shift + left-click adds nodes or selects the whole diagram on empty canvas. Drag the group with the left button or Shift + left-drag. Space + left-drag and middle-drag pan. Production build including TypeScript and targeted ESLint passed. Isolated Chrome checks with local React Flow state verified area, additive and whole-diagram selection, movement at different zoom levels, unchanged unselected positions, deselection, both pan gestures and double-click text creation.
 
+- Phase 20 — 20-ai-sidebar-shell. Moved the workspace AI placeholder into `AiSidebar` (`components/editor/ai-sidebar.tsx`); `WorkspaceShell` still owns open state and passes `isOpen`/`onClose`. Kept the floating right placement, slide transition, border and `inert`/`aria-hidden` handling, now on `bg-base/95`. Header has a bot icon, "AI Workspace", "Collaborate with Ghost AI" and a right-aligned close button. shadcn `Tabs` for AI Architect and Specs. The Architect tab has a scrollable chat area, an empty state with three starter chips (fill the input), local-only user and assistant bubble styles, and an auto-resizing `Textarea` (72px min, 160px max) with Enter to send and Shift+Enter for a newline. The Specs tab has a Generate Spec button and a static demo card with a disabled download button. Spec token names do not exist in this project, so they map onto existing tokens: accent -> `ai`/`ai-text` (the shadcn `accent` is a grey), primary/muted text -> `copy-primary`/`copy-muted`, brand dim -> `accent-dim`. No backend, Liveblocks or AI logic; sent messages are kept in local state only. Production build and targeted ESLint passed; not checked in a live browser.
+
+- Phase 21 — 21-canvas-autosave. Installed `@vercel/blob`. Reused the existing `Project.canvasJsonPath` column for the blob URL (no schema change). New `PUT/GET /api/projects/[projectId]/canvas` (`app/api/projects/[projectId]/canvas/route.ts`): owner or collaborator only (401 signed out, 404 unknown or unshared); PUT validates `{ nodes, edges }`, caps size at 4 MB, uploads to a private blob at `canvas/{projectId}.json` (overwrite, no random suffix) and stores the URL in Prisma; GET reads the URL from Prisma, fetches the JSON from Blob and returns `{ canvas }` (`null` when never saved). New hooks: `useCanvasAutosave` (1.5 s debounce, skips unchanged content, serialises overlapping saves, status idle/saving/saved/error, `saveNow`) and `useCanvasLoad` (runs once; fetches only if the Liveblocks room has no nodes or edges and re-checks after the fetch so active collaboration is never overwritten). Autosave stays off until the load check finishes, and stays off after a load error so an empty room cannot overwrite the saved canvas. `FlowCanvas` wires both and reports status up to `WorkspaceShell`; new `SaveButton` (`components/editor/save-button.tsx`) in the navbar shows Save / Saving… / Saved / Save failed and saves immediately on click. Requires `BLOB_READ_WRITE_TOKEN` in `.env.local` (not set yet) and a private Vercel Blob store. `tsc`, targeted ESLint and `npm run build` pass; not exercised against a live Blob store or Liveblocks session.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
+- Add `BLOB_READ_WRITE_TOKEN` (private store), then check save, reload and the empty-room-only load with two live sessions, including the error state.
 - Check that selection stays local, group moves sync and undo restores positions across two live sessions.
 - Check the Clerk menu and avatar sizes in a signed-in room. Verify joining, leaving and cursor alignment across two live sessions with different viewport settings.
 - Confirm template replacement syncs across two signed-in sessions and one undo restores the previous graph.

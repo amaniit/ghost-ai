@@ -36,6 +36,8 @@ import {
   type CanvasTemplate,
 } from "@/components/editor/starter-templates";
 import { StarterTemplatesModal } from "@/components/editor/starter-templates-modal";
+import { useCanvasAutosave, type SaveStatus } from "@/hooks/useCanvasAutosave";
+import { useCanvasLoad } from "@/hooks/useCanvasLoad";
 import { useDiagramSelection } from "@/hooks/useDiagramSelection";
 import { VIEWPORT_ANIMATION } from "@/hooks/useKeyboardShortcuts";
 import { parseShapePayload } from "@/lib/shape-payload";
@@ -52,6 +54,7 @@ import {
   type CanvasEdge,
   type CanvasFlowNode,
   type CanvasNode,
+  type CanvasState,
   type CanvasTextNode,
 } from "@/types/canvas";
 
@@ -66,7 +69,14 @@ function createId(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
+export interface CanvasSaveControls {
+  status: SaveStatus;
+  saveNow: () => void;
+}
+
 export interface FlowCanvasProps {
+  projectId: string;
+  onSaveChange: (controls: CanvasSaveControls) => void;
   templatesOpen: boolean;
   onTemplatesOpenChange: (open: boolean) => void;
   onTemplateImported: () => void;
@@ -81,6 +91,8 @@ export function FlowCanvas(props: FlowCanvasProps) {
 }
 
 function FlowCanvasInner({
+  projectId,
+  onSaveChange,
   templatesOpen,
   onTemplatesOpenChange,
   onTemplateImported,
@@ -106,6 +118,28 @@ function FlowCanvasInner({
       nodes: { initial: [] },
       edges: { initial: [] },
     });
+
+  const loadState = useCanvasLoad({
+    projectId,
+    nodes,
+    edges,
+    apply: (canvas: CanvasState) =>
+      room.batch(() => {
+        onNodesChange(canvas.nodes.map((item) => ({ type: "add", item })));
+        onEdgesChange(canvas.edges.map((item) => ({ type: "add", item })));
+      }),
+  });
+  const autosave = useCanvasAutosave({
+    projectId,
+    nodes,
+    edges,
+    enabled: loadState === "ready",
+  });
+  const status: SaveStatus = loadState === "error" ? "error" : autosave.status;
+  const { saveNow } = autosave;
+  useEffect(() => {
+    onSaveChange({ status, saveNow });
+  }, [status, saveNow, onSaveChange]);
 
   function importTemplate(template: CanvasTemplate) {
     const next = instantiateTemplate(template);

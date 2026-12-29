@@ -9,7 +9,7 @@ import {
 import { CanvasErrorBoundary } from "@/components/editor/canvas-error-boundary";
 import { FlowCanvas, type FlowCanvasProps } from "@/components/editor/flow-canvas";
 
-interface EditorCanvasProps extends FlowCanvasProps {
+interface EditorCanvasProps extends Omit<FlowCanvasProps, "projectId"> {
   roomId: string;
 }
 
@@ -34,7 +34,7 @@ export function EditorCanvas({ roomId, ...flowProps }: EditorCanvasProps) {
           initialPresence={{ cursor: null, thinking: false }}
         >
           <ClientSideSuspense fallback={<CanvasLoading />}>
-            <FlowCanvas {...flowProps} />
+            <FlowCanvas projectId={roomId} {...flowProps} />
           </ClientSideSuspense>
         </RoomProvider>
       </LiveblocksProvider>
