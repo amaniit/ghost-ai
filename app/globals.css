@@ -152,3 +152,38 @@
     background-position: center;
   }
 }
+
+/*
+ * Canvas polish. These rules are intentionally outside any @layer: React
+ * Flow's own stylesheet is unlayered, and unlayered rules beat layered ones,
+ * so overrides must be unlayered too (and more specific via `.ghost-canvas`).
+ */
+
+/* Wide invisible hit area so a node's 1px resize edges are easy to grab. */
+.canvas-resize-line::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.ghost-canvas .react-flow__node:focus,
+.ghost-canvas .react-flow__node:focus-visible {
+  outline: none;
+}
+
+.ghost-canvas .react-flow__selection,
+.ghost-canvas .react-flow__nodesselection-rect {
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 60%, transparent);
+  border-radius: 0.5rem;
+  background: var(--accent-primary-dim);
+}
+
+.ghost-canvas .react-flow__edge .react-flow__edge-path {
+  stroke-linecap: round;
+  transition: opacity 150ms ease;
+}
+
+.ghost-canvas .react-flow__connection-path {
+  stroke-linecap: round;
+  stroke-dasharray: 6 4;
+}

@@ -7,9 +7,9 @@ import {
 } from "@liveblocks/react/suspense";
 
 import { CanvasErrorBoundary } from "@/components/editor/canvas-error-boundary";
-import { FlowCanvas } from "@/components/editor/flow-canvas";
+import { FlowCanvas, type FlowCanvasProps } from "@/components/editor/flow-canvas";
 
-interface EditorCanvasProps {
+interface EditorCanvasProps extends FlowCanvasProps {
   roomId: string;
 }
 
@@ -25,16 +25,16 @@ function CanvasLoading() {
   );
 }
 
-export function EditorCanvas({ roomId }: EditorCanvasProps) {
+export function EditorCanvas({ roomId, ...flowProps }: EditorCanvasProps) {
   return (
     <CanvasErrorBoundary>
       <LiveblocksProvider authEndpoint="/api/liveblocks-auth">
         <RoomProvider
           id={roomId}
-          initialPresence={{ cursor: null, isThinking: false }}
+          initialPresence={{ cursor: null, thinking: false }}
         >
           <ClientSideSuspense fallback={<CanvasLoading />}>
-            <FlowCanvas />
+            <FlowCanvas {...flowProps} />
           </ClientSideSuspense>
         </RoomProvider>
       </LiveblocksProvider>

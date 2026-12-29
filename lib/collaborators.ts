@@ -1,16 +1,15 @@
 import { clerkClient } from "@clerk/nextjs/server";
 
-import { prisma } from "@/lib/prisma";
 import type { Collaborator } from "@/types/project";
 
-export async function listCollaborators(
-  projectId: string,
+export const collaboratorSelection = {
+  select: { email: true },
+  orderBy: { createdAt: "asc" },
+} as const;
+
+export async function enrichCollaborators(
+  rows: Collaborator[],
 ): Promise<Collaborator[]> {
-  const rows = await prisma.projectCollaborator.findMany({
-    where: { projectId },
-    select: { email: true },
-    orderBy: { createdAt: "asc" },
-  });
   if (!rows.length) return [];
 
   const profiles = new Map<string, Collaborator>();

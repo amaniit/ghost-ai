@@ -4,13 +4,15 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 13: 13-node-shape
+- Phase 19: 19-presence-avatar-cursor
 
 ## Current Goal
 
-- Verify the shape panel drag-and-drop, the drag ghost preview and node shapes on the Liveblocks-backed canvas with signed-in owner and collaborator sessions.
+- Verify group selection and movement alongside room avatars and live cursors.
 
 ## Completed
+
+- Welcome page — Restored the grid and compass on `/editor` only. Desktop opens both panels, narrow screens use one drawer at a time. Project links and Share use real project data. Room routes and canvas behavior are unchanged. TypeScript, targeted ESLint and isolated Chrome checks passed for desktop layout, project links, dialogs, mobile drawers and empty or shared-only lists. Clerk and navigation were stubbed.
 
 - 01-design-system: shadcn/ui configured (base-nova, Tailwind v4); Button, Card, Dialog, Input, Tabs, Textarea, ScrollArea added; lucide-react installed; `cn()` in `lib/utils.ts`; dark-only tokens in `globals.css`. Verified: tsc, eslint, `next build` pass.
 - 02-editor: `EditorNavbar` (fixed h-14, left/center/right, PanelLeftOpen/Close toggle), `ProjectSidebar` (floating overlay, slides from left, `isOpen` prop, My Project/Shared tabs with empty states, full-width New Project button), `EditorDialog` pattern (title, description, footer; no real dialogs yet). Verified: tsc, eslint pass.
@@ -39,15 +41,58 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Phase 13 — 13-node-shape. Shape rendering was already in place from the Phase 12 follow-up (rectangle, pill and circle in CSS; diamond, hexagon and cylinder as stretchable SVG; subtle border at rest, brand cyan when selected; still reading from the Liveblocks-synced node `data`). This phase pulled the drawing into an exported `NodeShapeGraphic` (`components/editor/canvas-node.tsx`) that both `CanvasNodeView` and the new drag preview use, so the ghost matches the real node. New `ShapeDragPreview` (`components/editor/shape-drag-preview.tsx`): a portal to `document.body` with a 60%-opacity ghost of the dragged shape at its drop size (`SHAPE_DEFAULT_SIZES`) times the current canvas zoom. Its top-left follows the cursor via a window `dragover` listener, which is where the dropped node's top-left lands because drop creation is unchanged. `ShapePanel` owns the drag state: `dragstart` sets it and swaps the browser's default drag image for an invisible one, and window `dragend` (cancel) and `drop` clear it. Drop and node creation were not touched apart from review fixes: the drop payload parser moved to `lib/shape-payload.ts` and now rejects non-finite or non-positive sizes (`Number.isFinite`; checked with a throwaway 16-case script covering `1e309`, zero, negative, wrong types, unknown shapes and bad JSON), and node/edge IDs use `crypto.randomUUID()` instead of a per-client timestamp counter so collaborators cannot collide; no resize or label editing was added. Verified: ESLint and `npm run build` pass; not exercised in a live browser.
 
+- Phase 14 — 14-node-editing. Inline label editing: double-clicking a node's centered label area swaps in a textarea over the label (`NodeLabel` in `components/editor/node-label.tsx`). The label and textarea share one grid cell and identical typography, with a hidden mirror sizing the box, so there is no layout shift. Empty labels show a dimmed placeholder in the same spot. The textarea has `nodrag nopan nowheel`, keeps a local draft so typing never waits on sync, writes each change with `updateNodeData` (so it goes through `onNodesChange` to Liveblocks), and closes on blur or `Escape`; focus retries for a few frames because React Flow keeps new nodes hidden until measured. Label areas are `nopan` so double-clicking does not zoom/pan.
+
+- Phase 14 follow-up — node sizing, color, text and polish (six requests).
+  1. Text scales with the shape: `lib/node-text.ts` (`getShapeFontSize`) sets font size to the shorter side times a per-shape ratio, about 10px at default size, floor 3px, with a per-shape safe text area. `getShapeMinSize` (`lib/node-text.ts`) derives each shape's minimum size from the 3px font floor in default proportions (rectangle 48x24, circle 29x29, diamond 40x40, pill 50x20, cylinder 36x36, hexagon 40x34); resizing stops there.
+  2. Color: new `NodeStyleToolbar` (`components/editor/node-style-toolbar.tsx`, a `NodeToolbar` above a single selected node) with the 8 `NODE_COLORS` swatches (names added to the palette) writes `data.color` via `updateNodeData`.
+  3. Text size: the same toolbar has smaller/larger buttons; shapes store a `fontScale` multiplier on the automatic size, text boxes store `fontSize`. Each press visibly changes the shown size.
+  4. Resizing: new `NodeResizeControls` (`components/editor/node-resize-controls.tsx`) uses `NodeResizeControl`s: all four edges resize freely, all four corners keep the aspect ratio; circles lock the ratio everywhere. Edges get a 12px invisible hit area (`.canvas-resize-line` in `globals.css`).
+  5. Polish: shape shadows, hover and selected glow (CSS and SVG shapes), crisper handles, refined connection handles, medium-weight text, softer background dots, styled selection box, edge hover, dashed connection preview, minimap shadow. Overrides of React Flow CSS are unlayered under `.ghost-canvas` because React Flow's stylesheet is unlayered.
+  6. Free text: double-click on empty canvas (`zoomOnDoubleClick` turned off) creates a `canvasText` node (`components/editor/canvas-text-node.tsx`, types `CanvasTextNode`/`CanvasFlowNode`) with a local-only "pending edit" request (`canvas-edit-context.tsx`) so it opens for typing. Edges resize and re-wrap; corners scale the font; empty text boxes are deleted when editing ends. The toolbar sets text color.
+  Drop and node creation for shapes, the shape panel and the drag preview logic were not changed; `NodeShapeGraphic` gained shadow/hover styling, which the drag ghost shares. `ui-context.md` updated. Verified: ESLint, `tsc --noEmit`, `npm run build` pass and the new classes appear in the compiled CSS; not exercised in a live browser or a two-session Liveblocks check.
+
+- Phase 14 fix — sizing and resize bugs. Text made smaller (ratios cut about 30%), minimum font 3px, minimum shape sizes derived from it, and text stepper uses 1px steps below 12px. Reproduced in headless Chrome that React Flow's aspect-locked corner resize follows whichever axis gives the larger box, so a shape grew (160x80 to 256x128) when the pointer drifted sideways while moving inward. Corners now use our own `CornerHandle` (`components/editor/node-resize-controls.tsx`): scale follows pointer movement along the diagonal, clamped at the minimum, applied through `triggerNodeChanges`. Text-box font scaling is sent in the same batch as the new size (a `replace` change) so `updateNodeData` cannot overwrite it with a stale copy. Top and left edges could not be grabbed because the shape graphic was painted over them; controls now have `z-10`/`z-20`. Verified in a Liveblocks-free harness (not the real app): corner and edge drags on all shapes lock at the minimum and never grow back; ESLint, `tsc`, `npm run build` pass. Not checked with live Liveblocks sessions. Edge midpoints still start a connection (the connection handle sits on top); grab an edge off-center to resize.
+
+- Phase 15 — 15-node-colour-toolbar. The existing single-selection toolbar uses the eight predefined `NODE_COLORS` pairs. Each swatch now glows on hover in its paired text color. The active swatch, shape fill and label resolve from the same synced `data.color` value, falling back to neutral for unknown fills. Kept `updateNodeData`, selection and drag/drop behavior unchanged. Production build with TypeScript and targeted ESLint passed. An isolated Chrome test verified all eight pairs on a rectangle and diamond, hover colors, active state, toolbar visibility and spacing, and that dragging from a swatch left the node in place. Two-session Liveblocks sync remains unverified.
+
+- Phase 16 — 16-edge-behaviour. Shapes and free-text nodes share four hover handles in loose connection mode. Custom smooth-step arrows brighten on hover or selection and use a 28px invisible hit area. Double-click the path or midpoint badge to edit a label. The growing input saves on blur, Enter or Escape through `updateEdgeData` and the existing Liveblocks edge change handler. Active unlabeled edges show a hint. Production build with TypeScript and targeted ESLint passed. An isolated Chrome test with local React Flow state verified shape-to-text connection, arrow metadata, off-stroke interaction, input growth, all three save actions, stable viewport, clearing and hint visibility. Two-session sync remains unverified.
+
+- Phase 17 — 17-canvas-ergonomics. Added a bottom-left control bar above the shape panel with 200 ms React Flow zoom and fit actions and Liveblocks undo/redo buttons that dim and disable when unavailable. Removed the minimap. `hooks/useKeyboardShortcuts.ts` handles +, =, -, Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y outside editable fields. Production build, TypeScript and targeted ESLint passed. Isolated Chrome checks with mocked history verified placement, disabled styling, viewport calls, shortcuts and editable-field exclusions.
+
+- Phase 18 — 18-starter-templates. The workspace Templates button opens a scrollable dialog with lightweight SVG previews of Microservices, CI/CD pipeline and Event-driven system. Import deletes the shared graph and adds fresh nodes and edges in one Liveblocks batch. The importing client closes the dialog and overlay sidebars and fits the new graph. No persistence or renderer changes. Production build including TypeScript and targeted ESLint passed. Isolated Chrome checks using local React Flow state verified previews, dismissal on import, replacement, fresh IDs, valid edge endpoints and viewport fit across desktop and narrow screens, including a repeated import.
+
+- Phase 19 — 19-presence-avatar-cursor. The room’s Clerk UserButton now sits in the top-right canvas group beside up to five overlapping collaborator photos or initials, a +N overflow count and a divider only when others are present. The home navbar is unchanged. Both avatars and cursors exclude connections matching the active Clerk user ID. React Flow mouse movement publishes flow coordinates, and leaving clears the cursor. Remote pointers and name badges use each participant’s color and follow the local viewport. Shared presence initializes with `cursor: null` and `thinking: false`. Production build with TypeScript and targeted ESLint passed. Isolated Chrome checks with mocked Clerk and Liveblocks verified solo and overflow states, same-user filtering, photos and initials, responsive placement, cursor colors, coordinate conversion at 200% zoom and clearing on leave.
+
+- Share dialog performance — Enabled immediate email entry, separated profile enrichment from membership reads and writes, and added timeouts and list retry. Verified production build, targeted ESLint, mocked API authorization and stalled profile lookups, and a jsdom dialog test covering invites during loading, stale responses and removal. Live service latency remains unmeasured.
+
+- Share connectivity follow-up — Development logs showed closed Postgres connections and TLS setup failures. Added bounded pool connections, one retry for transient reads, an identity deadline and distinct errors. Production build, targeted lint and simulated connection failures passed. Both screenshot project lookups succeeded on a warm connection after intermittent network timeouts. No live membership changes made.
+
+- Editor recovery — Relaxed the shared 3s connection limit to 10s, consolidated project loading into one authorized query with a transient read retry, and added unavailable states. Build, targeted ESLint, mocked retry, outage and verified-access checks passed. Read-only database checks found both reported projects. Signed-in browser rendering remains unverified.
+
+- Shared project recovery — A fresh Clerk user lookup exceeded the former 4s limit. Allowed 10s and added one automatic identity retry with an in-place refresh. Production build, targeted lint and simulated slow profile, outage, verified email and retry tests passed. Signed-in browser verification remains pending.
+
+- Share loading — Include the active room’s collaborator emails with its authorized workspace data and refresh in the background. Verified production build, TypeScript, targeted lint, live read-only list comparison and simulated stalled, failed, successful and access-denied refreshes. Signed-in browser verification pending.
+
+- Share notifications — Added dismissible owner feedback for confirmed invitations, revoked access and failed submissions, including responses received after closing Share. Production build, targeted ESLint and simulated invite, revoke, failure, dismissal, late response and auto-hide checks passed.
+
+- Project deletion notifications — Confirmed deletes show the project name across editor navigation. Errors stay in the delete dialog with retry available. Production build, targeted lint and simulated failure, retry, navigation and dismissal checks passed.
+
+- Canvas group movement — Left-drag selects intersecting nodes. Shift + left-click adds nodes or selects the whole diagram on empty canvas. Drag the group with the left button or Shift + left-drag. Space + left-drag and middle-drag pan. Production build including TypeScript and targeted ESLint passed. Isolated Chrome checks with local React Flow state verified area, additive and whole-diagram selection, movement at different zoom levels, unchanged unselected positions, deselection, both pan gestures and double-click text creation.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
+- Check that selection stays local, group moves sync and undo restores positions across two live sessions.
+- Check the Clerk menu and avatar sizes in a signed-in room. Verify joining, leaving and cursor alignment across two live sessions with different viewport settings.
+- Confirm template replacement syncs across two signed-in sessions and one undo restores the previous graph.
+- Verify undo and redo with buttons and shortcuts in a live room, including history availability after edits by a collaborator.
 - Verify live token issuance for an owner and a collaborator. Confirm a nonmember receives 403.
-- Open the same room in two sessions and confirm canvas state syncs.
-- Next feature: canvas controls and label editing.
+- Open the same room in two sessions and confirm canvas state syncs, including edge creation, label edits and clearing labels.
+- Check in a live browser: resize by every edge and corner (minimum size, corners keep ratio, circle locked); text size follows the shape and stays readable at minimum size; color and text size buttons; double-click a shape to edit and close with blur and Escape; double-click empty canvas to add text, resize it, and confirm an empty one disappears; confirm none of this pans or zooms the canvas; confirm label, color, size and text boxes sync to a second session.
 - Check the drag ghost in a live browser (Chrome, Firefox, Safari): follows the cursor, hides after drop and after Escape.
 - Drag each shape onto the canvas in two sessions and confirm the nodes sync.
 - Verify the workspace and Share dialog with signed-in owner and collaborator sessions.

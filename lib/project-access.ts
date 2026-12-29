@@ -10,6 +10,21 @@ export interface CurrentIdentity {
   avatar: string;
 }
 
+// Allow cold Clerk connections to finish before falling back to owner-only access.
+export async function getIdentityWithTimeout() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      getCurrentIdentity(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Identity timeout")), 10_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Returns the signed-in Clerk user's ID and verified addresses, or `null` if signed out. */
 export async function getCurrentIdentity(): Promise<CurrentIdentity | null> {
   const { userId } = await auth();

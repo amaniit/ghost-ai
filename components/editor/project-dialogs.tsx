@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 
+import { Notice } from "@/components/editor/editor-notice";
 import { EditorDialog } from "@/components/editor/editor-dialog";
 import { useProjectDialogsContext } from "@/components/editor/project-dialogs-provider";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export function ProjectDialogs() {
     slug,
     nameError,
     submitError,
+    setSubmitError,
     canSubmit,
     isLoading,
     onOpenChange,
@@ -133,11 +135,6 @@ export function ProjectDialogs() {
         }
         footer={
           <>
-            {submitError ? (
-              <p role="alert" className="mr-auto text-xs text-destructive">
-                {submitError}
-              </p>
-            ) : null}
             {cancelButton}
             <Button
               type="button"
@@ -149,7 +146,14 @@ export function ProjectDialogs() {
             </Button>
           </>
         }
-      />
+      >
+        {dialog.type === "delete" && submitError && (
+          <Notice
+            notice={{ kind: "error", message: submitError }}
+            onDismiss={() => setSubmitError(null)}
+          />
+        )}
+      </EditorDialog>
     </>
   );
 }

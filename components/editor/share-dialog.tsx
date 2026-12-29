@@ -2,8 +2,13 @@
 
 import { Check, Link2, Share2, UserMinus } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import {
+  Notice,
+  FloatingNotice,
+  type EditorNotice,
+} from "@/components/editor/editor-notice";
 import { EditorDialog } from "@/components/editor/editor-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +20,12 @@ interface ShareProps {
 
 export function ShareDialog({ project }: ShareProps) {
   const [open, setOpen] = useState(false);
+  const [people, setPeople] = useState(project.collaborators);
+  const [notice, notify] = useState<EditorNotice | null>(null);
+
+  const notification = notice && (
+    <Notice notice={notice} onDismiss={() => notify(null)} />
+  );
 
   return (
     <>
@@ -36,38 +47,78 @@ export function ShareDialog({ project }: ShareProps) {
           description={project.name}
           className="break-words [&_[data-slot=dialog-description]]:text-copy-secondary"
         >
-          <ShareContent project={project} />
+          <ShareContent
+            project={project}
+            people={people}
+            setPeople={setPeople}
+            notify={notify}
+          />
+          {notification}
         </EditorDialog>
       )}
+      {!open && notification && <FloatingNotice>{notification}</FloatingNotice>}
     </>
   );
 }
 
-function ShareContent({ project }: ShareProps) {
-  const [people, setPeople] = useState<Collaborator[]>([]);
+interface ShareContentProps extends ShareProps {
+  people: Collaborator[] | undefined;
+  notify: (notice: EditorNotice | null) => void;
+  setPeople: (people: Collaborator[] | undefined) => void;
+}
+
+function ShareContent({
+  project,
+  people,
+  setPeople,
+  notify,
+}: ShareContentProps) {
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const listRequest = useRef<AbortController | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [revision, setRevision] = useState(0);
   const [copied, setCopied] = useState(false);
   const endpoint = `/api/projects/${encodeURIComponent(project.id)}/collaborators`;
 
   useEffect(() => {
+    // Revalidate the workspace snapshot without blocking the form or list.
     const controller = new AbortController();
-    fetch(endpoint, { signal: controller.signal })
+    listRequest.current = controller;
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(35000),
+    ]);
+    fetch(endpoint + "?profiles=1", { signal, cache: "no-store" })
       .then(async (response) => {
+        if (controller.signal.aborted) return;
+        if (response.redirected || [401, 403, 404].includes(response.status)) {
+          setPeople(undefined);
+          setLoadError(
+            "Access unavailable. Refresh the workspace to check your session.",
+          );
+          return;
+        }
         if (!response.ok) throw new Error();
         const data = await response.json();
-        setPeople(data.collaborators);
+        if (!signal.aborted) setPeople(data.collaborators);
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError("Could not load collaborators.");
+          setLoadError("Could not refresh collaborators.");
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [endpoint]);
+  }, [endpoint, revision, setPeople]);
+
+  function refreshList() {
+    setLoading(true);
+    setLoadError("");
+    setRevision((value) => value + 1);
+  }
 
   useEffect(() => {
     if (!copied) return;
@@ -77,22 +128,58 @@ function ShareContent({ project }: ShareProps) {
 
   async function update(method: "POST" | "DELETE", address: string) {
     setBusy(true);
-    setError("");
+    notify(null);
+    const invite = method === "POST";
+    const target = address.trim().toLowerCase();
     try {
       const response = await fetch(endpoint, {
         method,
+        signal: AbortSignal.timeout(15000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: address }),
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error || "Could not update access.");
+        notify({
+          kind: "error",
+          message:
+            data.error ||
+            (invite
+              ? "Could not share the project."
+              : "Could not revoke access."),
+        });
         return;
       }
-      setPeople(data.collaborators);
+      const updated: Collaborator[] = data.collaborators;
+      if (updated.some((person) => person.email === target) !== invite) {
+        notify({
+          kind: "error",
+          message: "Could not confirm the access change. Please retry.",
+        });
+        refreshList();
+        return;
+      }
+      // An invite can finish before the initial list request.
+      listRequest.current?.abort();
+      setPeople(updated);
+      notify({
+        kind: "success",
+        message: invite
+          ? `Project successfully shared with ${target}.`
+          : `Access revoked for ${target}.`,
+      });
+      refreshList();
       if (method === "POST") setEmail("");
-    } catch {
-      setError("Could not update access. Please try again.");
+    } catch (reason) {
+      notify({
+        kind: "error",
+        message:
+          reason instanceof Error && reason.name === "TimeoutError"
+            ? "Update timed out. Reopen Share to check access."
+            : invite
+              ? "Could not confirm sharing. Check the collaborator list."
+              : "Could not confirm removal. Check the collaborator list.",
+      });
     } finally {
       setBusy(false);
     }
@@ -108,7 +195,7 @@ function ShareContent({ project }: ShareProps) {
       );
       setCopied(true);
     } catch {
-      setError("Could not copy the project link.");
+      notify({ kind: "error", message: "Could not copy the project link." });
     }
   }
 
@@ -142,18 +229,31 @@ function ShareContent({ project }: ShareProps) {
           </Button>
         </form>
       )}
-      <section aria-busy={busy} className="min-w-0 space-y-2">
+      <section
+        aria-busy={busy || (loading && !people)}
+        className="min-w-0 space-y-2"
+      >
         <h3 className="text-sm font-medium">Collaborators</h3>
-        {busy && (
+        {(busy || (loading && !people)) && (
           <p role="status" className="text-sm text-copy-secondary">
-            Updating…
+            {busy ? "Updating…" : "Loading collaborators…"}
           </p>
         )}
-        {!busy && !error && !people.length && (
+        {loadError && !loading && (
+          <div className="space-y-2">
+            <p role="alert" className="text-sm text-state-error">
+              {loadError} {people && "Showing the last known list."}
+            </p>
+            <Button variant="outline" size="sm" onClick={refreshList}>
+              Retry loading collaborators
+            </Button>
+          </div>
+        )}
+        {!busy && people?.length === 0 && (
           <p className="text-sm text-copy-secondary">No collaborators yet.</p>
         )}
         <ul className="max-h-64 space-y-2 overflow-y-auto">
-          {people.map((person) => (
+          {people?.map((person) => (
             <li
               key={person.email}
               className="flex items-center gap-3 py-1 text-sm"
@@ -189,11 +289,6 @@ function ShareContent({ project }: ShareProps) {
           ))}
         </ul>
       </section>
-      {error && (
-        <p role="alert" className="text-sm text-state-error">
-          {error}
-        </p>
-      )}
       {project.isOwner && (
         <Button variant="outline" onClick={copyLink} aria-live="polite">
           {copied ? <Check /> : <Link2 />}

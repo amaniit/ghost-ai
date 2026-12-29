@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
+import { useEditorNotify } from "@/components/editor/editor-notice";
 import {
   PROJECT_NAME_PATTERN,
   buildRoomId,
@@ -46,6 +47,7 @@ async function request(
  */
 export function useProjectDialogs() {
   const router = useRouter();
+  const notify = useEditorNotify();
   const pathname = usePathname();
   const [dialog, setDialog] = useState<ProjectDialogState>({ type: "closed" });
   const [name, setNameState] = useState("");
@@ -120,7 +122,17 @@ export function useProjectDialogs() {
         router.refresh();
       } else {
         const { id } = dialog.project;
-        await request(`/api/projects/${id}`, "DELETE");
+        const response = await request(`/api/projects/${id}`, "DELETE");
+        const result = await response.json().catch(() => null);
+        if (result?.success !== true) {
+          throw new Error(
+            "Could not confirm deletion. Refresh the project list to check.",
+          );
+        }
+        notify({
+          kind: "success",
+          message: `Project “${dialog.project.name}” deleted successfully.`,
+        });
         close();
         if (pathname === `/editor/${id}`) {
           router.push("/editor");
@@ -135,7 +147,17 @@ export function useProjectDialogs() {
     } finally {
       setIsLoading(false);
     }
-  }, [close, dialog, isLoading, isNameValid, name, pathname, roomId, router]);
+  }, [
+    close,
+    dialog,
+    isLoading,
+    isNameValid,
+    name,
+    notify,
+    pathname,
+    roomId,
+    router,
+  ]);
 
   return {
     dialog,
@@ -144,6 +166,7 @@ export function useProjectDialogs() {
     slug,
     nameError,
     submitError,
+    setSubmitError,
     canSubmit: dialog.type === "delete" || isNameValid,
     isLoading,
     openCreate,

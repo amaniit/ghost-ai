@@ -1,7 +1,7 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
-import { PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
+import { LayoutTemplate, PanelLeftClose, PanelLeftOpen, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +13,7 @@ interface EditorNavbarProps {
   onToggleSidebar: () => void;
   /** Workspace mode: shows the project name and share / AI sidebar actions. */
   project?: Project;
+  onOpenTemplates?: () => void;
   isAiSidebarOpen?: boolean;
   onToggleAiSidebar?: () => void;
 }
@@ -21,6 +22,7 @@ export function EditorNavbar({
   isSidebarOpen,
   onToggleSidebar,
   project,
+  onOpenTemplates,
   isAiSidebarOpen = false,
   onToggleAiSidebar,
 }: EditorNavbarProps) {
@@ -51,6 +53,16 @@ export function EditorNavbar({
       <div className="flex items-center justify-end gap-2">
         {project ? (
           <>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Starter templates"
+              aria-haspopup="dialog"
+              onClick={onOpenTemplates}
+            >
+              <LayoutTemplate aria-hidden />
+              <span className="hidden sm:inline">Templates</span>
+            </Button>
             <ShareDialog key={project.id} project={project} />
             <Button
               size="sm"
@@ -66,7 +78,7 @@ export function EditorNavbar({
             </Button>
           </>
         ) : null}
-        <UserButton />
+        {!project && <UserButton />}
       </div>
     </header>
   );

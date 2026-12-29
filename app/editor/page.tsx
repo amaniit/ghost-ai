@@ -1,19 +1,20 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { EditorHome } from "@/components/editor/editor-home";
 import { EditorShell } from "@/components/editor/editor-shell";
-import { getCurrentIdentity } from "@/lib/project-access";
-import { getUserProjects } from "@/lib/projects";
+import { ProjectsUnavailable } from "@/components/editor/projects-unavailable";
+import { getEditorProjects } from "@/lib/projects";
 
 async function EditorContent() {
-  const identity = await getCurrentIdentity();
-  if (!identity) redirect("/sign-in");
-
-  const { owned, shared } = await getUserProjects(identity);
+  const projects = await getEditorProjects();
+  if (!projects) return <ProjectsUnavailable />;
+  const { owned, shared, identityUnavailable } = projects;
+  if (identityUnavailable && !owned.length)
+    return <ProjectsUnavailable retryIdentity />;
 
   return (
     <EditorShell ownedProjects={owned} sharedProjects={shared}>
+      {identityUnavailable && <ProjectsUnavailable sharedOnly retryIdentity />}
       <EditorHome />
     </EditorShell>
   );
@@ -21,7 +22,13 @@ async function EditorContent() {
 
 export default function EditorPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <p role="status" className="m-auto text-sm text-copy-secondary">
+          Loading projects…
+        </p>
+      }
+    >
       <EditorContent />
     </Suspense>
   );

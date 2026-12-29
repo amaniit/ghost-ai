@@ -22,6 +22,7 @@ export function WorkspaceShell({
   sharedProjects,
 }: WorkspaceShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [isAiSidebarOpen, setIsAiSidebarOpen] = useState(true);
 
   return (
@@ -31,6 +32,7 @@ export function WorkspaceShell({
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
           project={project}
+          onOpenTemplates={() => setTemplatesOpen(true)}
           isAiSidebarOpen={isAiSidebarOpen}
           onToggleAiSidebar={() => setIsAiSidebarOpen((open) => !open)}
         />
@@ -49,9 +51,20 @@ export function WorkspaceShell({
             currentRoomId={project.id}
             onClose={() => setIsSidebarOpen(false)}
           />
-          <main className="h-full p-3">
+          <main
+            className="group/workspace h-full p-3"
+            data-ai-open={isAiSidebarOpen}
+          >
             <div className="h-full overflow-hidden rounded-2xl border border-surface-border bg-base">
-              <EditorCanvas roomId={project.id} />
+              <EditorCanvas
+                roomId={project.id}
+                templatesOpen={templatesOpen}
+                onTemplatesOpenChange={setTemplatesOpen}
+                onTemplateImported={() => {
+                  setIsSidebarOpen(false);
+                  setIsAiSidebarOpen(false);
+                }}
+              />
             </div>
           </main>
           <aside
@@ -59,7 +72,7 @@ export function WorkspaceShell({
             aria-hidden={!isAiSidebarOpen}
             inert={!isAiSidebarOpen}
             className={cn(
-              "absolute top-3 right-3 bottom-3 z-20 flex w-80 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
+              "absolute top-20 right-3 bottom-3 z-20 flex w-80 sm:top-3 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
               isAiSidebarOpen
                 ? "translate-x-0"
                 : "translate-x-[calc(100%+1rem)]",

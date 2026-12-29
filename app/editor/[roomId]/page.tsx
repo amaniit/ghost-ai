@@ -1,10 +1,9 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AccessDenied } from "@/components/editor/access-denied";
 import { WorkspaceShell } from "@/components/editor/workspace-shell";
-import { getCurrentIdentity, getProjectForUser } from "@/lib/project-access";
-import { getUserProjects } from "@/lib/projects";
+import { ProjectsUnavailable } from "@/components/editor/projects-unavailable";
+import { getEditorProjects } from "@/lib/projects";
 
 interface WorkspacePageProps {
   params: Promise<{ roomId: string }>;
@@ -13,13 +12,17 @@ interface WorkspacePageProps {
 async function WorkspaceContent({ params }: WorkspacePageProps) {
   const { roomId } = await params;
 
-  const identity = await getCurrentIdentity();
-  if (!identity) redirect("/sign-in");
-
-  const project = await getProjectForUser(identity, roomId);
-  if (!project) return <AccessDenied />;
-
-  const { owned, shared } = await getUserProjects(identity);
+  const projects = await getEditorProjects(roomId);
+  if (!projects) return <ProjectsUnavailable />;
+  const { owned, shared, identityUnavailable } = projects;
+  const project =
+    owned.find((p) => p.id === roomId) ?? shared.find((p) => p.id === roomId);
+  if (!project)
+    return identityUnavailable ? (
+      <ProjectsUnavailable retryIdentity />
+    ) : (
+      <AccessDenied />
+    );
 
   return (
     <WorkspaceShell
@@ -32,7 +35,13 @@ async function WorkspaceContent({ params }: WorkspacePageProps) {
 
 export default function WorkspacePage({ params }: WorkspacePageProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <p role="status" className="m-auto text-sm text-copy-secondary">
+          Loading projects…
+        </p>
+      }
+    >
       <WorkspaceContent params={params} />
     </Suspense>
   );

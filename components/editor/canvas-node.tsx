@@ -1,25 +1,38 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
+import { useReactFlow, type NodeProps } from "@xyflow/react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
+import { ConnectionHandles } from "@/components/editor/connection-handles";
+import { NodeLabel } from "@/components/editor/node-label";
+import { NodeResizeControls } from "@/components/editor/node-resize-controls";
+import { NodeStyleToolbar } from "@/components/editor/node-style-toolbar";
+import {
+  MAX_FONT_SIZE,
+  MIN_FONT_SIZE,
+  getShapeFontSize,
+  getShapeMinSize,
+  getShapeTextInsets,
+  stepShapeFontScale,
+} from "@/lib/node-text";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_NODE_COLOR,
   NODE_COLORS,
+  SHAPE_DEFAULT_SIZES,
   type CanvasNode,
   type NodeShape,
 } from "@/types/canvas";
 
-const MIN_SIZE = 40;
+const LABEL_PLACEHOLDER = "Add text";
 
-/** Handles on all four sides; ConnectionMode.Loose lets each act as source or target. */
-const HANDLES = [
-  { id: "top", position: Position.Top },
-  { id: "right", position: Position.Right },
-  { id: "bottom", position: Position.Bottom },
-  { id: "left", position: Position.Left },
-] as const;
+/** Fill/outline pairs shown in the color picker. */
+const COLOR_SWATCHES = NODE_COLORS.map((pair) => ({
+  name: pair.name,
+  value: pair.fill,
+  fill: pair.fill,
+  outline: pair.text,
+}));
 
 /** Shapes drawn as SVG on a 100x100 box that stretches to the node size. */
 const SVG_SHAPES: Partial<Record<NodeShape, ReactNode>> = {
@@ -62,6 +75,10 @@ interface NodeShapeGraphicProps {
   selected?: boolean;
 }
 
+const SHAPE_SHADOW = "drop-shadow(0 8px 12px rgb(0 0 0 / 0.45))";
+const SHAPE_SELECTED_GLOW =
+  "drop-shadow(0 0 10px color-mix(in srgb, var(--accent-primary) 40%, transparent))";
+
 /** Draws a node's shape filling its parent; shared by canvas nodes and the drag preview. */
 export function NodeShapeGraphic({
   shape,
@@ -71,13 +88,23 @@ export function NodeShapeGraphic({
   const svgShape = SVG_SHAPES[shape];
 
   if (svgShape) {
+    const style: CSSProperties = {
+      filter: selected
+        ? `${SHAPE_SHADOW} ${SHAPE_SELECTED_GLOW}`
+        : SHAPE_SHADOW,
+    };
     return (
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full overflow-visible"
+        className={cn(
+          "absolute inset-0 h-full w-full overflow-visible transition-[stroke] duration-150",
+          selected
+            ? "stroke-[color:var(--accent-primary)]"
+            : "stroke-[color:var(--border-subtle)] group-hover:stroke-[color:var(--text-muted)]",
+        )}
+        style={style}
         fill={color}
-        stroke={selected ? "var(--accent-primary)" : "var(--border-subtle)"}
         strokeWidth={1.5}
         aria-hidden
       >
@@ -89,53 +116,88 @@ export function NodeShapeGraphic({
   return (
     <div
       className={cn(
-        "absolute inset-0 border",
+        "absolute inset-0 border transition-[border-color,box-shadow] duration-150",
         CSS_SHAPE_CLASSES[shape],
-        selected ? "border-brand" : "border-surface-border-subtle",
+        selected
+          ? "border-brand shadow-[0_8px_24px_-10px_rgba(0,0,0,0.75),0_0_0_4px_var(--accent-primary-dim)]"
+          : "border-surface-border-subtle shadow-[0_8px_24px_-10px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.05)] group-hover:border-copy-muted",
       )}
       style={{ backgroundColor: color }}
     />
   );
 }
 
-export function CanvasNodeView({ data, selected }: NodeProps<CanvasNode>) {
-  const textColor =
-    NODE_COLORS.find((pair) => pair.fill === data.color)?.text ??
-    DEFAULT_NODE_COLOR.text;
+export function CanvasNodeView({
+  id,
+  data,
+  selected,
+  width,
+  height,
+}: NodeProps<CanvasNode>) {
+  const { updateNodeData } = useReactFlow<CanvasNode>();
+  const [isEditing, setIsEditing] = useState(false);
+
+  const { shape } = data;
+  const nodeWidth = width ?? SHAPE_DEFAULT_SIZES[shape].width;
+  const nodeHeight = height ?? SHAPE_DEFAULT_SIZES[shape].height;
+  const minSize = getShapeMinSize(shape);
+  const fontScale = data.fontScale ?? 1;
+  const fontSize = getShapeFontSize(shape, nodeWidth, nodeHeight, fontScale);
+
+  const colorPair =
+    NODE_COLORS.find((pair) => pair.fill === data.color) ?? DEFAULT_NODE_COLOR;
+
+  function changeTextSize(direction: 1 | -1) {
+    updateNodeData(id, {
+      fontScale: stepShapeFontScale(
+        shape,
+        nodeWidth,
+        nodeHeight,
+        fontScale,
+        direction,
+      ),
+    });
+  }
 
   return (
     <div className="group relative h-full w-full">
-      <NodeResizer
+      <NodeResizeControls
         isVisible={selected}
-        minWidth={MIN_SIZE}
-        minHeight={MIN_SIZE}
-        keepAspectRatio={data.shape === "circle"}
-        lineClassName="border-brand!"
-        handleClassName="size-2.5! rounded-sm! border-brand! bg-base!"
+        minWidth={minSize.width}
+        minHeight={minSize.height}
+        lockAspectRatio={shape === "circle"}
       />
 
-      <NodeShapeGraphic
-        shape={data.shape}
-        color={data.color}
-        selected={selected}
+      <NodeStyleToolbar
+        colorLabel="Node color"
+        swatches={COLOR_SWATCHES}
+        activeColor={colorPair.fill}
+        onColorChange={(color) => updateNodeData(id, { color })}
+        onTextSmaller={() => changeTextSize(-1)}
+        onTextLarger={() => changeTextSize(1)}
+        canShrinkText={fontSize > MIN_FONT_SIZE}
+        canGrowText={fontSize < MAX_FONT_SIZE}
       />
 
+      <NodeShapeGraphic shape={shape} color={colorPair.fill} selected={selected} />
+
+      {/* `nopan` keeps a double-click here from zooming or panning the canvas. */}
       <div
-        className="relative flex h-full w-full items-center justify-center px-3 text-center text-sm"
-        style={{ color: textColor }}
+        className="nopan absolute flex items-center justify-center text-center"
+        style={{ ...getShapeTextInsets(shape), color: colorPair.text }}
+        onDoubleClick={() => setIsEditing(true)}
       >
-        {data.label}
+        <NodeLabel
+          label={data.label}
+          placeholder={LABEL_PLACEHOLDER}
+          isEditing={isEditing}
+          onLabelChange={(label) => updateNodeData(id, { label })}
+          onEditingEnd={() => setIsEditing(false)}
+          style={{ fontSize }}
+        />
       </div>
 
-      {HANDLES.map(({ id, position }) => (
-        <Handle
-          key={id}
-          id={id}
-          type="source"
-          position={position}
-          className="size-2.5! border border-surface-border! bg-copy-primary! opacity-0 transition-opacity group-hover:opacity-100"
-        />
-      ))}
+      <ConnectionHandles />
     </div>
   );
 }
