@@ -7,7 +7,9 @@ import {
   Plus,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useProjectDialogsContext } from "@/components/editor/project-dialogs-provider";
@@ -18,6 +20,10 @@ import type { Project } from "@/types/project";
 
 interface ProjectSidebarProps {
   isOpen: boolean;
+  ownedProjects: Project[];
+  sharedProjects: Project[];
+  welcome?: boolean;
+  currentRoomId?: string;
   onClose?: () => void;
 }
 
@@ -39,14 +45,43 @@ function EmptyState({ icon, title, description }: EmptyStateProps) {
 
 interface ProjectItemProps {
   project: Project;
+  highlighted?: boolean;
+  isCurrent?: boolean;
   onRename: (project: Project) => void;
   onDelete: (project: Project) => void;
 }
 
-function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
+function ProjectItem({
+  project,
+  isCurrent,
+  highlighted = isCurrent,
+  onRename,
+  onDelete,
+}: ProjectItemProps) {
   return (
-    <li className="group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-copy-secondary hover:bg-subtle">
-      <span className="min-w-0 truncate">{project.name}</span>
+    <li
+      className={cn(
+        "group flex items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-sm text-copy-secondary hover:bg-subtle",
+        highlighted &&
+          "border-brand/30 bg-accent-dim text-copy-primary hover:bg-accent-dim",
+      )}
+    >
+      {highlighted ? (
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+        />
+      ) : null}
+      <Link
+        href={`/editor/${project.id}`}
+        aria-current={isCurrent ? "page" : undefined}
+        className={cn(
+          "min-w-0 flex-1 truncate hover:text-copy-primary",
+          highlighted && "font-medium text-copy-primary",
+        )}
+      >
+        {project.name}
+      </Link>
       {project.isOwner ? (
         <div className="flex shrink-0 items-center gap-1 opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           <Button
@@ -73,11 +108,18 @@ function ProjectItem({ project, onRename, onDelete }: ProjectItemProps) {
   );
 }
 
-export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
-  const { projects, openCreate, openRename, openDelete } =
-    useProjectDialogsContext();
-  const myProjects = projects.filter((p) => p.isOwner);
-  const sharedProjects = projects.filter((p) => !p.isOwner);
+export function ProjectSidebar({
+  isOpen,
+  ownedProjects: myProjects,
+  sharedProjects,
+  welcome = false,
+  currentRoomId,
+  onClose,
+}: ProjectSidebarProps) {
+  const { openCreate, openRename, openDelete } = useProjectDialogsContext();
+
+  const CloseIcon = welcome ? X : PanelLeftClose;
+  const preview = welcome ? myProjects[0] ?? sharedProjects[0] : undefined;
 
   return (
     <aside
@@ -85,11 +127,12 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
       aria-hidden={!isOpen}
       inert={!isOpen}
       className={cn(
-        "absolute top-0 bottom-0 left-0 z-20 flex w-72 flex-col border-r border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
-        isOpen ? "translate-x-0" : "-translate-x-full",
+        "absolute top-3 bottom-3 left-3 z-20 flex w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-surface-border bg-surface/90 backdrop-blur-md transition-transform duration-200 ease-out",
+        welcome && "rounded-3xl bg-surface [&_ul]:p-3 [&_li]:rounded-2xl [&_li]:px-2 [&_li]:py-1.5",
+        isOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]",
       )}
     >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-surface-border px-4">
+      <div className={cn("flex shrink-0 items-center justify-between border-b border-surface-border px-4", welcome ? "h-12" : "h-14")}>
         <h2 className="text-sm font-semibold text-copy-primary">Projects</h2>
         <Button
           variant="ghost"
@@ -98,14 +141,21 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
           aria-label="Close sidebar"
           className="text-copy-muted hover:text-copy-primary"
         >
-          <PanelLeftClose className="h-4 w-4" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       </div>
 
-      <Tabs defaultValue="my-projects" className="min-h-0 flex-1 gap-0">
-        <div className="px-4 pt-3">
-          <TabsList className="w-full">
-            <TabsTrigger value="my-projects">My Project</TabsTrigger>
+      <Tabs defaultValue={preview && !preview.isOwner ? "shared" : "my-projects"} className="min-h-0 flex-1 gap-0">
+        <div className={welcome ? "px-3 pt-3" : "px-4 pt-3"}>
+          <TabsList
+            className={cn(
+              "w-full",
+              welcome && "rounded-xl bg-subtle [&_[data-active]]:border-transparent [&_[data-active]]:bg-base",
+            )}
+          >
+            <TabsTrigger value="my-projects">
+              {welcome ? "My Projects" : "My Project"}
+            </TabsTrigger>
             <TabsTrigger value="shared">Shared</TabsTrigger>
           </TabsList>
         </div>
@@ -116,6 +166,8 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
                 <ProjectItem
                   key={project.id}
                   project={project}
+                  highlighted={welcome ? project.id === preview?.id : undefined}
+                  isCurrent={project.id === currentRoomId}
                   onRename={openRename}
                   onDelete={openDelete}
                 />
@@ -136,6 +188,8 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
                 <ProjectItem
                   key={project.id}
                   project={project}
+                  highlighted={welcome ? project.id === preview?.id : undefined}
+                  isCurrent={project.id === currentRoomId}
                   onRename={openRename}
                   onDelete={openDelete}
                 />
@@ -151,7 +205,7 @@ export function ProjectSidebar({ isOpen, onClose }: ProjectSidebarProps) {
         </TabsContent>
       </Tabs>
 
-      <div className="shrink-0 border-t border-surface-border p-4">
+      <div className={cn("shrink-0 border-t border-surface-border", welcome ? "p-3" : "p-4")}>
         <Button className="w-full" onClick={openCreate}>
           <Plus className="h-4 w-4" />
           New Project

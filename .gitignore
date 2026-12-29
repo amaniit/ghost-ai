@@ -42,3 +42,5 @@ next-env.d.ts
 
 # issue-document
 /context/current-issues.md
+
+/app/generate/prisma

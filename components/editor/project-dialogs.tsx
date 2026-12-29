@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 
+import { Notice } from "@/components/editor/editor-notice";
 import { EditorDialog } from "@/components/editor/editor-dialog";
 import { useProjectDialogsContext } from "@/components/editor/project-dialogs-provider";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,8 @@ export function ProjectDialogs() {
     setName,
     slug,
     nameError,
+    submitError,
+    setSubmitError,
     canSubmit,
     isLoading,
     onOpenChange,
@@ -61,12 +64,17 @@ export function ProjectDialogs() {
               </p>
             ) : null}
             <p className="text-xs text-copy-muted">
-              Slug:{" "}
+              Room ID:{" "}
               <span className="font-mono text-copy-secondary">
                 {slug || "your-project-name"}
               </span>
             </p>
           </div>
+          {submitError ? (
+            <p role="alert" className="text-xs text-destructive">
+              {submitError}
+            </p>
+          ) : null}
           <div className="flex justify-end gap-2">
             {cancelButton}
             <Button type="submit" disabled={!canSubmit || isLoading}>
@@ -102,6 +110,11 @@ export function ProjectDialogs() {
               {nameError}
             </p>
           ) : null}
+          {submitError ? (
+            <p role="alert" className="-mt-2 text-xs text-destructive">
+              {submitError}
+            </p>
+          ) : null}
           <div className="flex justify-end gap-2">
             {cancelButton}
             <Button type="submit" disabled={!canSubmit || isLoading}>
@@ -133,7 +146,14 @@ export function ProjectDialogs() {
             </Button>
           </>
         }
-      />
+      >
+        {dialog.type === "delete" && submitError && (
+          <Notice
+            notice={{ kind: "error", message: submitError }}
+            onDismiss={() => setSubmitError(null)}
+          />
+        )}
+      </EditorDialog>
     </>
   );
 }

@@ -68,7 +68,7 @@ Default node color: `#1F1F1F` with `#EDEDED` text.
 
 ### Edge Style
 
-Smooth-step path with an arrow marker. Default edge color: `#f8fafc`. Stroke width is thin — edges are visually secondary to nodes.
+Thin smooth-step paths have rounded ends and a closed arrowhead in `#f8fafc`. Edges dim at rest and brighten on hover or selection. Double-click an edge or its midpoint pill to edit the label. Blur, Enter and Escape save it.
 
 ### Node Shapes
 
@@ -83,7 +83,13 @@ Smooth-step path with an arrow marker. Default edge color: `#f8fafc`. Stroke wid
 
 ### Connection Handles
 
-Small white circular handles, hidden by default, revealed on node hover. Appear at all four sides of a node.
+Small white dots with dark borders fade in on hover on all four sides of shapes and free-text nodes. Each handle can send or receive a connection.
+
+### Diagram selection and movement
+
+- Left-drag empty canvas to select shapes and text touched by the rectangle. Drag the selection to move it. Click empty canvas to clear it.
+- Shift + left-click empty canvas selects the whole diagram. Shift + left-click a node adds it to the selection. Drag with the same gesture to move the group immediately, or left-drag the selection afterward.
+- Space + left-drag or middle-drag pans. Selection stays local and position changes sync to the room.
 
 ### Canvas Background
 
@@ -94,6 +100,8 @@ React Flow `<Background>` component. Canvas sits on the base background color.
 shadcn/ui on top of Tailwind. No custom design system. Components live in `components/ui/`. Use the `shadcn` CLI to add new components rather than writing them from scratch.
 
 ## Layout Patterns
+
+- Welcome page (`/editor`) reserves desktop space for Projects and AI Copilot around the decorative grid. The header previews the newest owned project, falling back to a shared project. Project links open the live workspace directly.
 
 - Editor workspace: full-viewport layout — floating sidebar overlay on the left, center canvas, slide-over AI sidebar on the right.
 - Sidebars: floating overlay with dark semi-transparent background and subtle border.
