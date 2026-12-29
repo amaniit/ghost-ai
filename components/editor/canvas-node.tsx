@@ -56,11 +56,52 @@ const CSS_SHAPE_CLASSES: Partial<Record<NodeShape, string>> = {
   pill: "rounded-full",
 };
 
+interface NodeShapeGraphicProps {
+  shape: NodeShape;
+  color: string;
+  selected?: boolean;
+}
+
+/** Draws a node's shape filling its parent; shared by canvas nodes and the drag preview. */
+export function NodeShapeGraphic({
+  shape,
+  color,
+  selected = false,
+}: NodeShapeGraphicProps) {
+  const svgShape = SVG_SHAPES[shape];
+
+  if (svgShape) {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full overflow-visible"
+        fill={color}
+        stroke={selected ? "var(--accent-primary)" : "var(--border-subtle)"}
+        strokeWidth={1.5}
+        aria-hidden
+      >
+        {svgShape}
+      </svg>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "absolute inset-0 border",
+        CSS_SHAPE_CLASSES[shape],
+        selected ? "border-brand" : "border-surface-border-subtle",
+      )}
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
 export function CanvasNodeView({ data, selected }: NodeProps<CanvasNode>) {
   const textColor =
     NODE_COLORS.find((pair) => pair.fill === data.color)?.text ??
     DEFAULT_NODE_COLOR.text;
-  const svgShape = SVG_SHAPES[data.shape];
 
   return (
     <div className="group relative h-full w-full">
@@ -73,28 +114,11 @@ export function CanvasNodeView({ data, selected }: NodeProps<CanvasNode>) {
         handleClassName="size-2.5! rounded-sm! border-brand! bg-base!"
       />
 
-      {svgShape ? (
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full overflow-visible"
-          fill={data.color}
-          stroke={selected ? "var(--accent-primary)" : "var(--border-subtle)"}
-          strokeWidth={1.5}
-          aria-hidden
-        >
-          {svgShape}
-        </svg>
-      ) : (
-        <div
-          className={cn(
-            "absolute inset-0 border",
-            CSS_SHAPE_CLASSES[data.shape],
-            selected ? "border-brand" : "border-surface-border-subtle",
-          )}
-          style={{ backgroundColor: data.color }}
-        />
-      )}
+      <NodeShapeGraphic
+        shape={data.shape}
+        color={data.color}
+        selected={selected}
+      />
 
       <div
         className="relative flex h-full w-full items-center justify-center px-3 text-center text-sm"

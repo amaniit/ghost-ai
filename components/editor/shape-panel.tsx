@@ -9,8 +9,12 @@ import {
   RectangleHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import type { DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 
+import {
+  ShapeDragPreview,
+  type ShapeDragState,
+} from "@/components/editor/shape-drag-preview";
 import {
   NODE_SHAPES,
   SHAPE_DEFAULT_SIZES,
@@ -28,16 +32,43 @@ const SHAPE_ICONS: Record<NodeShape, LucideIcon> = {
   hexagon: Hexagon,
 };
 
-function handleDragStart(
-  event: DragEvent<HTMLButtonElement>,
-  shape: NodeShape,
-) {
-  const payload: ShapeDragPayload = { shape, ...SHAPE_DEFAULT_SIZES[shape] };
-  event.dataTransfer.setData(SHAPE_DRAG_MIME, JSON.stringify(payload));
-  event.dataTransfer.effectAllowed = "move";
+/** Replace the browser's default drag image with an invisible one; the ghost preview takes over. */
+function hideNativeDragImage(event: DragEvent<HTMLButtonElement>) {
+  const blank = document.createElement("div");
+  blank.style.cssText =
+    "position:fixed;top:-10px;left:-10px;width:1px;height:1px;opacity:0;pointer-events:none";
+  document.body.appendChild(blank);
+  event.dataTransfer.setDragImage(blank, 0, 0);
+  setTimeout(() => blank.remove(), 0);
 }
 
 export function ShapePanel() {
+  const [drag, setDrag] = useState<ShapeDragState | null>(null);
+
+  // `dragend` covers cancel (Escape, drop outside a target); `drop` covers a
+  // successful drop. Both hide the preview.
+  useEffect(() => {
+    if (!drag) return;
+    const hide = () => setDrag(null);
+    window.addEventListener("dragend", hide);
+    window.addEventListener("drop", hide);
+    return () => {
+      window.removeEventListener("dragend", hide);
+      window.removeEventListener("drop", hide);
+    };
+  }, [drag]);
+
+  function handleDragStart(
+    event: DragEvent<HTMLButtonElement>,
+    shape: NodeShape,
+  ) {
+    const payload: ShapeDragPayload = { shape, ...SHAPE_DEFAULT_SIZES[shape] };
+    event.dataTransfer.setData(SHAPE_DRAG_MIME, JSON.stringify(payload));
+    event.dataTransfer.effectAllowed = "move";
+    hideNativeDragImage(event);
+    setDrag({ shape, x: event.clientX, y: event.clientY });
+  }
+
   return (
     <div
       role="toolbar"
@@ -62,6 +93,7 @@ export function ShapePanel() {
           );
         })}
       </div>
+      <ShapeDragPreview drag={drag} />
     </div>
   );
 }
