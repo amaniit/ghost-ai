@@ -4,11 +4,11 @@ Update this file whenever the current phase, active feature, or implementation s
 
 ## Current Phase
 
-- Phase 9: 09-share-dialog
+- Phase 12: 12-shape-panel
 
 ## Current Goal
 
-- Feature 09 implemented. Live verification remains.
+- Verify the shape panel drag-and-drop on the Liveblocks-backed canvas with signed-in owner and collaborator sessions.
 
 ## Completed
 
@@ -27,12 +27,26 @@ Update this file whenever the current phase, active feature, or implementation s
 
 - Liveblocks reference guides — Corrected six review findings across four local skill guides. All six targeted checks passed and ten affected snippets parsed successfully. No application behavior changed.
 
+- Phase 10 — 10-liveblocks-setup. Added typed cursor and thinking presence, user metadata, a cached Liveblocks Node client and deterministic cursor colors. `POST /api/liveblocks-auth` checks Clerk identity and project membership before getting or creating a private room by project ID and issuing a room-specific session. Production build, targeted ESLint and mocked checks for access, metadata, permissions and client reuse passed. Verified the key in `.env.local` with a read-only room request through the app client.
+
+- Phase 11 — 11-base-canvas. The workspace page stays server-side; `WorkspaceShell` now renders a client `EditorCanvas` (`components/editor/editor-canvas.tsx`) in place of the placeholder. It wraps `LiveblocksProvider` (`/api/liveblocks-auth`), `RoomProvider` (room ID = project ID, initial presence `{ cursor: null, isThinking: false }` because `isThinking` is required by the typed presence) and `ClientSideSuspense` with a loading state. `CanvasErrorBoundary` shows a connection-error fallback with a Try again button that remounts the room. `FlowCanvas` uses `useLiveblocksFlow` (suspense, empty initial nodes/edges) and passes synced nodes, edges, `onNodesChange`, `onEdgesChange`, `onConnect` and `onDelete` to `ReactFlow` with `ConnectionMode.Loose`, `fitView`, dark color mode, `MiniMap` and a dot `Background`, all token-colored. New `types/canvas.ts` holds `CanvasNodeData` (label, color, shape), `CanvasNode` (`canvasNode`), `CanvasEdge` (`canvasEdge`), and `NODE_COLORS` / `NODE_SHAPES` from `ui-context.md`. Out of scope and not added: controls, custom node/edge rendering (so `canvasNode`/`canvasEdge` have no registered renderers yet), persistence, AI, cursors. `Storage` is deliberately not declared in `liveblocks.config.ts`: doing so makes `RoomProvider` require `initialStorage`, and `useLiveblocksFlow` creates the `flow` storage itself. Verified: `tsc`, targeted ESLint and `npm run build` pass; not exercised against a live Clerk/Liveblocks session.
+
+- Phase 12 — 12-shape-panel. New `ShapePanel` (`components/editor/shape-panel.tsx`): floating pill toolbar at the bottom-center of the canvas with draggable icon buttons for rectangle, diamond, circle, pill, cylinder and hexagon. `onDragStart` writes a JSON payload `{ shape, width, height }` to `dataTransfer` under the custom MIME `application/x-ghost-ai-shape`. `types/canvas.ts` gained `SHAPE_DEFAULT_SIZES` (rectangle 160x80, diamond 140x140, circle 100x100, pill 160x64, cylinder 120x120, hexagon 140x120), `ShapeDragPayload` and `SHAPE_DRAG_MIME`. `FlowCanvas` is now wrapped in `ReactFlowProvider` (inner component uses `useReactFlow`) and a wrapper div handles `dragover`/`drop`. On drop the payload is parsed and validated (known shape, positive numbers), the screen position goes through `screenToFlowPosition`, and a `canvasNode` is added via `onNodesChange([{ type: "add", item }])` so Liveblocks syncs it. The node has an empty label, the default color (`#1F1F1F`), the dragged shape, the payload size, and an ID of `<shape>-<timestamp>-<counter>`. New `CanvasNodeView` (`components/editor/canvas-node.tsx`) is registered in `nodeTypes` and draws every shape as a bordered rectangle with a centered label (text color looked up from `NODE_COLORS`); shape-specific visuals and connection handles are still to come. Verified: targeted ESLint and `npm run build` pass; drag and drop not exercised in a live browser session.
+
+- Phase 12 follow-up — shapes, resize and arrows. `CanvasNodeView` now draws each shape: rectangle (`rounded-xl`), circle and pill (`rounded-full`) with CSS, and diamond, hexagon and cylinder as stretchable SVGs on a 100x100 viewBox (`preserveAspectRatio="none"`, non-scaling stroke). Selected nodes show a `NodeResizer` (min 40px; circle keeps its aspect ratio); resize `dimensions` changes sync through Liveblocks (`width`/`height` are stored on the node). Each node has four connection handles (`top`/`right`/`bottom`/`left`, type `source`, small near-white circles revealed on node hover) with `ConnectionMode.Loose`. New `CanvasEdgeView` (`components/editor/canvas-edge.tsx`) registered as `edgeTypes.canvasEdge`: thin smooth-step path in `DEFAULT_EDGE_COLOR` (`#f8fafc`, added to `types/canvas.ts`) that turns brand cyan when selected. The hook's `onConnect` makes untyped edges without arrows, so `FlowCanvas` builds its own `canvasEdge` (id `edge-<timestamp>-<counter>`, closed-arrow `markerEnd`, handle IDs kept) and adds it with `onEdgesChange([{ type: "add", item }])`; the connection preview line is smooth-step too. Verified: targeted ESLint and `npm run build` pass; not exercised in a live browser. Not built: draw.io-style hover arrows that clone a connected node, label editing, node color picker, edge reconnecting.
+
+- Workspace layout fix — Both sidebars now overlay the canvas instead of pushing it. `WorkspaceShell` no longer adds left/right padding to `<main>`, so the canvas keeps its full width at all times. The Projects sidebar (left) and AI sidebar (right) were already absolutely positioned, so they slide over the canvas when open and slide fully out of view (also `inert` and `aria-hidden`) when toggled off. Verified: ESLint and `npm run build` pass; not checked in a live browser.
+
 ## In Progress
 
 - None.
 
 ## Next Up
 
+- Verify live token issuance for an owner and a collaborator. Confirm a nonmember receives 403.
+- Open the same room in two sessions and confirm canvas state syncs.
+- Next feature: canvas controls, shape-specific node visuals, connection handles and custom edge rendering.
+- Drag each shape onto the canvas in two sessions and confirm the nodes sync.
 - Verify the workspace and Share dialog with signed-in owner and collaborator sessions.
 
 ## Open Questions

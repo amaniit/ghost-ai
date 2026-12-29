@@ -6,6 +6,8 @@ import type { Project } from "@/types/project";
 export interface CurrentIdentity {
   userId: string;
   verifiedEmails: string[];
+  name: string;
+  avatar: string;
 }
 
 /** Returns the signed-in Clerk user's ID and verified addresses, or `null` if signed out. */
@@ -18,7 +20,12 @@ export async function getCurrentIdentity(): Promise<CurrentIdentity | null> {
     .filter((address) => address.verification?.status === "verified")
     .map((address) => address.emailAddress.toLowerCase());
 
-  return { userId, verifiedEmails };
+  return {
+    userId,
+    verifiedEmails,
+    name: user?.fullName || user?.username || "User",
+    avatar: user?.imageUrl ?? "",
+  };
 }
 
 /**

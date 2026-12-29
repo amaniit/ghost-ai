@@ -1,8 +1,9 @@
 "use client";
 
-import { Bot, Compass, Sparkles } from "lucide-react";
+import { Bot, Sparkles } from "lucide-react";
 import { useState } from "react";
 
+import { EditorCanvas } from "@/components/editor/editor-canvas";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogsProvider } from "@/components/editor/project-dialogs-provider";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
@@ -48,28 +49,9 @@ export function WorkspaceShell({
             currentRoomId={project.id}
             onClose={() => setIsSidebarOpen(false)}
           />
-          <main
-            className={cn(
-              "h-full p-3 transition-[padding] duration-200 ease-out",
-              isSidebarOpen && "lg:pl-[19.5rem]",
-              isAiSidebarOpen && "md:pr-[21.5rem]",
-            )}
-          >
-            <div className="workspace-grid flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto rounded-2xl border border-surface-border bg-surface px-6 py-8 text-center">
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-surface-border-subtle bg-elevated text-brand">
-                <Compass className="h-8 w-8" />
-              </div>
-              <p className="text-xs font-medium tracking-widest text-copy-secondary uppercase">
-                Workspace shell
-              </p>
-              <h2 className="max-w-md text-xl font-medium text-balance lg:text-2xl text-copy-primary">
-                Canvas and collaboration tooling land here next.
-              </h2>
-              <p className="max-w-lg text-sm leading-6 text-pretty text-copy-secondary">
-                This room is ready for the shared architecture canvas and
-                real-time presence. For now, the shell is wired with project
-                context and navigation only.
-              </p>
+          <main className="h-full p-3">
+            <div className="h-full overflow-hidden rounded-2xl border border-surface-border bg-base">
+              <EditorCanvas roomId={project.id} />
             </div>
           </main>
           <aside
