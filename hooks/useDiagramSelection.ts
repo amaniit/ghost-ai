@@ -110,7 +110,9 @@ export function useDiagramSelection() {
     selectionOnDrag: true,
     selectionMode: SelectionMode.Partial,
     selectionKeyCode: null,
-    panOnDrag: [1],
+    // Middle or right button pans; left button selects. Scroll pans too.
+    panOnDrag: [1, 2],
+    panOnScroll: true,
     onPointerDownCapture: startDrag,
     onPointerMoveCapture: moveDrag,
     onPointerUpCapture: endDrag,

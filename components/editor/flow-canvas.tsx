@@ -39,6 +39,7 @@ import { StarterTemplatesModal } from "@/components/editor/starter-templates-mod
 import { useCanvasAutosave, type SaveStatus } from "@/hooks/useCanvasAutosave";
 import { useCanvasLoad } from "@/hooks/useCanvasLoad";
 import { useDiagramSelection } from "@/hooks/useDiagramSelection";
+import { useAiStatus } from "@/hooks/useAiStatus";
 import { VIEWPORT_ANIMATION } from "@/hooks/useKeyboardShortcuts";
 import { parseShapePayload } from "@/lib/shape-payload";
 import {
@@ -80,6 +81,8 @@ export interface FlowCanvasProps {
   templatesOpen: boolean;
   onTemplatesOpenChange: (open: boolean) => void;
   onTemplateImported: () => void;
+  /** Whether the AI sidebar overlays the right edge of the canvas. */
+  aiSidebarOpen?: boolean;
 }
 
 export function FlowCanvas(props: FlowCanvasProps) {
@@ -96,6 +99,7 @@ function FlowCanvasInner({
   templatesOpen,
   onTemplatesOpenChange,
   onTemplateImported,
+  aiSidebarOpen = false,
 }: FlowCanvasProps) {
   const room = useRoom();
   const selection = useDiagramSelection();
@@ -160,6 +164,34 @@ function FlowCanvasInner({
     pendingFit.current = null;
     void fitView(VIEWPORT_ANIMATION);
   }, [nodes, fitView]);
+
+  // After an AI run ends, frame the whole diagram in the visible area (beside
+  // the AI sidebar when it is open). Local to each client; the viewport is not shared.
+  const { isThinking } = useAiStatus();
+  const wasThinking = useRef(false);
+  const sidebarOpenRef = useRef(aiSidebarOpen);
+  useEffect(() => {
+    sidebarOpenRef.current = aiSidebarOpen;
+  }, [aiSidebarOpen]);
+  useEffect(() => {
+    if (wasThinking.current && !isThinking) {
+      // Let the last synced nodes reach React Flow before measuring.
+      const timer = setTimeout(() => {
+        void fitView({
+          ...VIEWPORT_ANIMATION,
+          padding: {
+            top: "60px",
+            left: "60px",
+            bottom: "100px",
+            right: sidebarOpenRef.current ? "360px" : "60px",
+          },
+        });
+      }, 400);
+      wasThinking.current = isThinking;
+      return () => clearTimeout(timer);
+    }
+    wasThinking.current = isThinking;
+  }, [isThinking, fitView]);
 
   // The hook's `onConnect` creates untyped edges, so build our own arrow edge
   // and add it through `onEdgesChange` so Liveblocks still syncs it.
@@ -287,6 +319,7 @@ function FlowCanvasInner({
           onDelete={onDelete}
           connectionMode={ConnectionMode.Loose}
           zoomOnDoubleClick={false}
+          onPaneContextMenu={(event) => event.preventDefault()}
           colorMode="dark"
           fitView
           proOptions={{ hideAttribution: true }}

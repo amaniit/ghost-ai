@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 
 interface CanvasErrorBoundaryProps {
   children: ReactNode;
+  /** Called when the user retries, e.g. to remount the room provider. */
+  onRetry?: () => void;
 }
 
 interface CanvasErrorBoundaryState {
@@ -27,7 +29,10 @@ export class CanvasErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  private retry = () => this.setState({ hasError: false });
+  private retry = () => {
+    this.props.onRetry?.();
+    this.setState({ hasError: false });
+  };
 
   render() {
     if (!this.state.hasError) return this.props.children;

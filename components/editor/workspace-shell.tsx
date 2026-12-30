@@ -8,6 +8,7 @@ import { AiSidebar } from "@/components/editor/ai-sidebar";
 import { EditorCanvas } from "@/components/editor/editor-canvas";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
 import { ProjectDialogsProvider } from "@/components/editor/project-dialogs-provider";
+import { WorkspaceRoom } from "@/components/editor/workspace-room";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
 import type { Project } from "@/types/project";
 
@@ -24,6 +25,7 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [roomAttempt, setRoomAttempt] = useState(0);
   const [isAiSidebarOpen, setIsAiSidebarOpen] = useState(true);
   const [save, setSave] = useState<CanvasSaveControls>({
     status: "idle",
@@ -58,27 +60,31 @@ export function WorkspaceShell({
             currentRoomId={project.id}
             onClose={() => setIsSidebarOpen(false)}
           />
-          <main
-            className="group/workspace h-full p-3"
-            data-ai-open={isAiSidebarOpen}
-          >
-            <div className="h-full overflow-hidden rounded-2xl border border-surface-border bg-base">
-              <EditorCanvas
-                roomId={project.id}
-                onSaveChange={setSave}
-                templatesOpen={templatesOpen}
-                onTemplatesOpenChange={setTemplatesOpen}
-                onTemplateImported={() => {
-                  setIsSidebarOpen(false);
-                  setIsAiSidebarOpen(false);
-                }}
-              />
-            </div>
-          </main>
-          <AiSidebar
-            isOpen={isAiSidebarOpen}
-            onClose={() => setIsAiSidebarOpen(false)}
-          />
+          <WorkspaceRoom key={roomAttempt} roomId={project.id}>
+            <main
+              className="group/workspace h-full p-3"
+              data-ai-open={isAiSidebarOpen}
+            >
+              <div className="h-full overflow-hidden rounded-2xl border border-surface-border bg-base">
+                <EditorCanvas
+                  roomId={project.id}
+                  onRetry={() => setRoomAttempt((n) => n + 1)}
+                  aiSidebarOpen={isAiSidebarOpen}
+                  onSaveChange={setSave}
+                  templatesOpen={templatesOpen}
+                  onTemplatesOpenChange={setTemplatesOpen}
+                  onTemplateImported={() => {
+                    setIsSidebarOpen(false);
+                    setIsAiSidebarOpen(false);
+                  }}
+                />
+              </div>
+            </main>
+            <AiSidebar
+              isOpen={isAiSidebarOpen}
+              onClose={() => setIsAiSidebarOpen(false)}
+            />
+          </WorkspaceRoom>
         </div>
       </div>
     </ProjectDialogsProvider>

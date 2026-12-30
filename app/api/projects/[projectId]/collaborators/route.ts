@@ -4,6 +4,7 @@ import {
   collaboratorSelection,
   enrichCollaborators,
 } from "@/lib/collaborators";
+import { notifyProjectsChanged } from "@/lib/notify-access-change";
 import { prisma } from "@/lib/prisma";
 import { getIdentityWithTimeout } from "@/lib/project-access";
 import { retryProjectRead } from "@/lib/project-read";
@@ -94,6 +95,8 @@ async function handle(request: Request, { params }: Context) {
       },
       select: { collaborators: collaboratorSelection },
     });
+    // Let the affected user's open editor refresh its project lists.
+    await notifyProjectsChanged(email);
     return Response.json(updated);
   } catch (cause) {
     console.error(

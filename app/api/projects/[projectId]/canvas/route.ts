@@ -1,6 +1,7 @@
 import { get, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 
+import { parseCanvasState } from "@/lib/canvas-schema";
 import { getCurrentIdentity, getProjectForUser } from "@/lib/project-access";
 import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/project-name";
@@ -22,21 +23,14 @@ async function authorize(projectId: string) {
   return { ok: true as const };
 }
 
-function parseCanvas(body: unknown) {
-  if (typeof body !== "object" || body === null) return null;
-  const { nodes, edges } = body as Record<string, unknown>;
-  if (!Array.isArray(nodes) || !Array.isArray(edges)) return null;
-  return { nodes, edges };
-}
-
 export async function PUT(request: Request, { params }: Context) {
   const { projectId } = await params;
   const check = await authorize(projectId);
   if (!check.ok) return check.response;
 
-  const canvas = parseCanvas(await readJson(request));
+  const canvas = parseCanvasState(await readJson(request));
   if (!canvas) {
-    return json({ error: "Body must include nodes and edges arrays" }, 400);
+    return json({ error: "Body must be { nodes, edges } with valid canvas nodes and edges" }, 400);
   }
   const payload = JSON.stringify(canvas);
   if (Buffer.byteLength(payload) > MAX_CANVAS_BYTES) {
@@ -79,7 +73,7 @@ export async function GET(_request: Request, { params }: Context) {
     });
     // A missing blob behaves like a project that was never saved.
     if (!result || result.statusCode !== 200) return json({ canvas: null });
-    const canvas = parseCanvas(await new Response(result.stream).json());
+    const canvas = parseCanvasState(await new Response(result.stream).json());
     if (!canvas) return json({ error: "Saved canvas is invalid" }, 500);
     return json({ canvas });
   } catch (error) {

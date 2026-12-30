@@ -3,6 +3,7 @@
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { useOther, useOthersMapped } from "@liveblocks/react/suspense";
 import { useViewport } from "@xyflow/react";
+import { LoaderCircle } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -57,10 +58,13 @@ function CollaboratorCursor({ connectionId }: { connectionId: number }) {
         <path d="M1 1L17 13L9 14L4 19Z" stroke="var(--bg-base)" strokeLinejoin="round" />
       </svg>
       <span
-        className="-mt-1 ml-3 block max-w-44 truncate rounded-xl rounded-tl-none px-2 py-1 text-xs font-medium text-primary-foreground"
+        className="-mt-1 ml-3 flex max-w-44 items-center gap-1.5 rounded-xl rounded-tl-none px-2 py-1 text-xs font-medium text-primary-foreground"
         style={{ backgroundColor: info.color }}
       >
-        {info.name}
+        {presence.thinking && (
+          <LoaderCircle className="size-3 shrink-0 animate-spin" />
+        )}
+        <span className="truncate">{info.name}</span>
       </span>
     </div>
   );
